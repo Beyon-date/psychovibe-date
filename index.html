@@ -591,53 +591,19 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
 .hero.textonly .hero-grid{grid-template-columns:1fr;max-width:44em}
 .intro.textonly .intro-inner{grid-template-columns:1fr;max-width:42em}
 
-/* ---------- 留言墙 ---------- */
-.forum{background:#111110;color:#F2ECE2;padding:clamp(58px,8vw,112px) 0;position:relative}
-.forum .inner{max-width:760px;position:relative;z-index:1}
-.forum .label{color:#E8C060}
-.forum h2{font-size:clamp(26px,3.8vw,44px);line-height:1.26;letter-spacing:-.025em;margin:0 0 .5em}
-.forum p{color:rgba(242,236,226,.78);margin:0 0 .8em;font-size:16px}
-.fw-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 6px;
-  padding:12px 14px;border:1px solid rgba(242,236,226,.16);border-radius:3px;background:rgba(255,255,255,.03)}
-.fw-who{flex:1;min-width:150px;font-family:var(--mono);font-size:12px;color:rgba(242,236,226,.72)}
-.fw-btn{cursor:pointer;border:0;border-radius:2px;padding:10px 18px;font-size:13px;font-weight:700;font-family:inherit;
-  background:#E8C060;color:#12100E;transition:transform .15s ease}
-.fw-btn:hover{transform:translateY(-1px)}
-.fw-btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
-.fw-btn.ghost{background:transparent;color:#F2ECE2;box-shadow:inset 0 0 0 1.5px rgba(242,236,226,.4)}
-.fw-btn.ghost:hover{background:rgba(242,236,226,.1)}
-.fw-form{margin:16px 0 0;padding:14px;border:1px solid rgba(242,236,226,.16);border-radius:3px;background:rgba(255,255,255,.03)}
-.fw-form textarea{width:100%;min-height:120px;resize:vertical;padding:12px;border-radius:2px;font:inherit;font-size:15px;line-height:1.8;
-  border:1px solid rgba(242,236,226,.2);background:#0C0C0B;color:#F2ECE2}
-.fw-form textarea:focus{outline:2px solid rgba(232,192,96,.6);outline-offset:1px}
-.fw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
-.fw-count{font-family:var(--mono);font-size:11px;color:rgba(242,236,226,.5)}
-.fw-msg{margin:10px 0 0;font-size:14px;min-height:1.2em;color:#E8C060}
-.fw-msg.err{color:#F0725F}
-.fw-msg.ok{color:#5FD3A0}
-.fw-list{margin-top:26px;display:grid;gap:16px}
-.fw-card{padding:16px 18px;border:1px solid rgba(242,236,226,.14);border-left:3px solid #E8C060;border-radius:3px;background:rgba(255,255,255,.03)}
-.fw-card h4{margin:0 0 6px;font-size:14px;font-weight:700;color:#E8C060}
-.fw-time{font-family:var(--mono);font-size:10px;color:rgba(242,236,226,.45);margin-left:8px;font-weight:400}
-.fw-text{margin:0;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.85;color:rgba(242,236,226,.92)}
-.fw-comments{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(242,236,226,.16);display:grid;gap:8px}
-.fw-comments:empty{display:none}
-.fw-c{font-size:13.5px;line-height:1.7;color:rgba(242,236,226,.75)}
-.fw-c b{color:rgba(242,236,226,.9);font-weight:700;margin-right:6px}
-.fw-cform{display:flex;gap:8px;margin-top:10px}
-.fw-cform input{flex:1;min-width:0;padding:8px 10px;border-radius:2px;border:1px solid rgba(242,236,226,.2);
-  background:#0C0C0B;color:#F2ECE2;font:inherit;font-size:13px}
-.fw-cform .fw-btn{padding:8px 14px;flex:none}
-.fw-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)}
-.fw-modal[hidden]{display:none}
-.fw-modal-box{max-width:380px;width:100%;background:#17161A;border:1px solid rgba(242,236,226,.18);border-radius:4px;padding:22px}
-.fw-modal-box h3{margin:0 0 8px;font-size:18px;color:#F2ECE2}
-.fw-modal-box p{font-size:13.5px;color:rgba(242,236,226,.7)}
-.fw-modal-box label{display:block;margin:14px 0 0;font-family:var(--mono);font-size:11px;color:rgba(242,236,226,.6)}
-.fw-modal-box input{display:block;width:100%;margin-top:6px;padding:10px;border-radius:2px;border:1px solid rgba(242,236,226,.22);
-  background:#0C0C0B;color:#F2ECE2;font:inherit;font-size:15px}
-.fw-fine{margin-top:14px;font-family:var(--mono);font-size:11px;color:rgba(242,236,226,.45);letter-spacing:.04em}
-@media (max-width:640px){ .fw-who{flex-basis:100%} }
+/* ---------- 留言墙入口 ---------- */
+.wall-cta{background:#111110;color:#F2ECE2;padding:clamp(58px,8vw,112px) 0;position:relative}
+.wall-cta .inner{max-width:740px;position:relative;z-index:1}
+.wall-cta .label{color:#E8C060}
+.wall-cta h2{font-size:clamp(26px,3.8vw,44px);line-height:1.26;letter-spacing:-.025em;margin:0 0 .5em}
+.wall-cta p{color:rgba(242,236,226,.78);margin:0 0 .8em;font-size:16px}
+.wall-cta .cta{display:inline-flex;align-items:center;gap:10px;margin-top:20px;padding:15px 28px;border-radius:2px;
+  background:#E8C060;color:#12100E;font-weight:900;text-decoration:none;font-size:15px;
+  transition:transform .18s ease,box-shadow .18s ease}
+.wall-cta .cta:hover{transform:translateY(-3px);box-shadow:0 18px 34px -16px rgba(0,0,0,.65)}
+.wall-cta .cta span{transition:transform .18s ease}
+.wall-cta .cta:hover span{transform:translateX(4px)}
+.wall-cta .fine{margin-top:16px;font-family:var(--mono);font-size:11px;color:rgba(242,236,226,.45);letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -649,7 +615,7 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
     <nav>
       <a href="#ch1">正文</a>
     <a href="#survey">问卷</a>
-    <a href="#forum">留言墙</a>
+    <a href="wall.html">留言墙</a>
     </nav>
   </div>
 </header>
@@ -707,7 +673,7 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
     </div>
   </section>
 
-  <section class="chapter dark ch-exam" id="ch1" style="--accent:#E0B084;--tint:#241C15;--fw:560px;--from:#12100E">
+  <section class="chapter dark ch-exam wide" id="ch1" style="--accent:#E0B084;--tint:#241C15;--fw:560px;--from:#12100E">
     <div class="wrap inner">
       
       <div class="ch-copy">
@@ -725,11 +691,6 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
           <aside class="note"><b>Mechanism / 后来才知道</b>一整天都在回别人：老师、同桌、群消息。脑子一直开着“收到请回答”。一个人坐一会儿，是把自己从别人的频道里摘出来。心理学里叫社交恢复。</aside>
         </div>
       </div>
-      <figure class="figbox">
-              <img src="assets/img/ch1-quiet.webp" width="1400" height="1049" alt="穿襦裙的绿发少女安静坐着，双手交叠在膝上" loading="lazy" decoding="async">
-              <figcaption><span>FIG. 01</span><span>独坐 / 18:40</span></figcaption>
-              <span class="stamp">已记录</span>
-            </figure>
     
     </div>
   </section>
@@ -852,47 +813,14 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
 
 </main>
 
-  <section class="forum" id="forum" style="--sep:#E8C060">
+  <section class="wall-cta" id="wall" style="--sep:#E8C060">
     <div class="sep" aria-hidden="true"></div>
     <div class="wrap inner">
       <span class="label">Wall / 留言墙</span>
       <h2>你也遇到过这种时候吗</h2>
       <p>不用注册邮箱。想看就看；想写的时候，起个名字、设个密码，以后用同一组名字和密码回来。</p>
       <p>写下的东西不会马上出现在这里。我们会一条一条看，慢一点，但每条都会看到。</p>
-
-      <div class="fw-bar">
-        <span class="fw-who" id="fw-who">还没登录，只能看</span>
-        <button type="button" class="fw-btn ghost" id="fw-login-btn">用昵称登录 / 注册</button>
-        <button type="button" class="fw-btn ghost" id="fw-logout-btn" hidden>退出</button>
-      </div>
-
-      <form class="fw-form" id="fw-form" hidden>
-        <textarea id="fw-body" maxlength="600" rows="4" placeholder="比如：月考前一天晚上，我肚子疼到半夜睡不着……"></textarea>
-        <div class="fw-row">
-          <span class="fw-count"><b id="fw-count">0</b> / 600</span>
-          <button type="submit" class="fw-btn" id="fw-submit">提交，等审核</button>
-        </div>
-        <p class="fw-msg" id="fw-msg" role="status"></p>
-      </form>
-
-      <div class="fw-list" id="fw-list"></div>
-      <p class="fw-empty" id="fw-empty" hidden>还没有公开的留言。</p>
-      <button type="button" class="fw-btn ghost" id="fw-more" hidden>再看几条</button>
-      <p class="fw-fine" id="fw-offline" hidden>留言墙暂时还没开通。</p>
-    </div>
-
-    <div class="fw-modal" id="fw-modal" hidden>
-      <div class="fw-modal-box">
-        <h3>起个名字，设个密码</h3>
-        <p>不用邮箱。第一次用这个名字，会自动建一个号；以后写东西，用同一组名字和密码就行。</p>
-        <label>昵称<input id="fw-nick" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-        <label>密码（至少 6 位）<input id="fw-pass" type="password" autocomplete="current-password"></label>
-        <p class="fw-msg" id="fw-auth-msg" role="status"></p>
-        <div class="fw-row">
-          <button type="button" class="fw-btn ghost" id="fw-cancel">先不写了</button>
-          <button type="button" class="fw-btn" id="fw-enter">进去</button>
-        </div>
-      </div>
+      <a class="cta" href="wall.html">进入留言墙 <span>→</span></a>
     </div>
   </section>
 
@@ -1025,7 +953,5 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
   }
 })();
 </script>
-<script src="assets/js/pv-config.js"></script>
-<script src="assets/js/forum.js" defer></script>
 </body>
 </html>

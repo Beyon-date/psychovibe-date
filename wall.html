@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>留言墙 · 心身反应 PSYCHOVIBE</title>
+<meta name="description" content="一面留言墙：写下你遇到的时刻，通过审核后会出现在这里。">
+<meta name="theme-color" content="#F5F2EA">
+<style>
+:root{
+  --paper:#F5F2EA;
+  --ink:#12100D;
+  --ink-soft:#3C362E;
+  --muted:#57503F;
+  --line:rgba(18,16,13,.13);
+  --line-2:rgba(18,16,13,.32);
+  --stamp:#B23A2E;
+  --gold:#C08A3E;
+  --maxw:720px;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:400 17px/1.92 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
+a{color:inherit}
+.wrap{width:min(var(--maxw),100% - 40px);margin:0 auto;position:relative;z-index:1}
+
+/* ---------- 顶栏 ---------- */
+.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
+  background:rgba(245,242,234,.86);border-bottom:1px solid var(--line)}
+.top .bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0}
+.back{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-decoration:none;color:var(--muted)}
+.back:hover{color:var(--ink)}
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.brand b{color:var(--stamp);margin:0 4px}
+
+/* ---------- 头部 ---------- */
+.head{padding:46px 0 8px}
+.label{display:block;margin:0 0 12px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+  color:var(--muted);text-transform:uppercase}
+h1{margin:0 0 .32em;font-size:clamp(30px,5.2vw,46px);line-height:1.16;letter-spacing:-.03em;font-weight:700}
+.lede{margin:0 0 .55em;color:var(--muted);font-size:15.5px;line-height:1.9;max-width:34em}
+.rule{height:1px;background:var(--line);margin:30px 0 0}
+
+/* ---------- 发帖区 ---------- */
+.compose{margin:26px 0 0;border:1px solid var(--line);border-radius:14px;background:#FBF9F4;
+  box-shadow:0 1px 0 rgba(18,16,13,.03),0 14px 30px -22px rgba(18,16,13,.5);padding:18px 18px 16px}
+.who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.who-txt{flex:1;min-width:150px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.btn{cursor:pointer;border:0;border-radius:8px;padding:11px 18px;font-family:inherit;font-size:13px;font-weight:700;
+  background:var(--ink);color:var(--paper);transition:transform .15s ease,opacity .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.2px var(--line-2)}
+.btn.ghost:hover{background:rgba(18,16,13,.05)}
+form.write{margin-top:14px}
+textarea{width:100%;min-height:118px;resize:vertical;padding:14px 15px;border-radius:10px;border:1px solid var(--line-2);
+  background:#fff;color:var(--ink);font:inherit;font-size:15.5px;line-height:1.8}
+textarea:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;flex-wrap:wrap}
+.count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.msg{margin:9px 0 0;min-height:1.2em;font-size:13.5px;color:var(--gold)}
+.msg.err{color:var(--stamp)}
+.msg.ok{color:#3E7A52}
+
+/* ---------- 列表 ---------- */
+.sect{display:flex;align-items:baseline;gap:8px;margin:40px 0 14px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.sect b{font-size:15px;color:var(--ink);letter-spacing:0}
+.list{display:grid;gap:14px}
+.card{position:relative;padding:18px 20px 16px;border-radius:14px;border:1px solid var(--line);
+  background:#FBF9F4;box-shadow:0 1px 0 rgba(18,16,13,.03),0 12px 26px -24px rgba(18,16,13,.55);
+  transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 18px 34px -24px rgba(18,16,13,.6)}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.face{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  font-size:14px;font-weight:700;color:#fff;letter-spacing:0}
+.nick{font-size:14px;font-weight:700}
+.date{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;letter-spacing:.02em}
+.text{margin:0;font-size:15.5px;line-height:1.9;color:var(--ink-soft);white-space:pre-wrap;word-break:break-word}
+.clist{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:7px}
+.clist:empty{display:none}
+.c{font-size:13.5px;line-height:1.75;color:var(--muted)}
+.c b{color:var(--ink-soft);font-weight:700;margin-right:6px}
+.cform{display:flex;gap:8px;margin-top:11px}
+.cform input{flex:1;min-width:0;padding:9px 12px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font:inherit;font-size:13.5px}
+.cform input:focus{outline:2px solid rgba(192,138,62,.5);outline-offset:1px}
+.cform .btn{padding:9px 14px;flex:none;font-size:12.5px}
+.empty, .offline{margin:22px 0 0;color:var(--muted);font-size:14px}
+.more{margin:22px auto 0;display:block}
+
+/* ---------- 页脚 ---------- */
+.foot{margin:54px 0 60px;padding-top:22px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.05em;line-height:2}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--ink)}
+
+/* ---------- 登录弹层 ---------- */
+.modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(18,16,13,.55)}
+.modal[hidden]{display:none}
+.modal-box{width:100%;max-width:380px;background:#FBF9F4;border:1px solid var(--line-2);border-radius:14px;
+  padding:22px;box-shadow:0 30px 70px -30px rgba(18,16,13,.6)}
+.modal-box h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
+.modal-box p{margin:0 0 .6em;font-size:13.5px;color:var(--muted);line-height:1.8}
+.modal-box label{display:block;margin:14px 0 0;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.modal-box input{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:8px;
+  border:1px solid var(--line-2);background:#fff;color:var(--ink);font:inherit;font-size:15px}
+.modal-box input:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
+.modal-box .row{margin-top:16px}
+@media (max-width:520px){
+  .head{padding-top:34px}
+  .card{padding:16px 16px 14px}
+  .date{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="back" href="index.html">← 回到正文</a>
+    <span class="brand">心身反应<b>/</b>留言墙</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="head">
+    <span class="label">Wall / 留言墙</span>
+    <h1>留下你遇到的那一刻</h1>
+    <p class="lede">不用注册邮箱。想看就看；想写的时候，起个名字、设个密码就行，以后用同一组名字和密码回来。</p>
+    <p class="lede">写下的东西不会马上出现在这里。我们会一条一条看，慢一点，但每条都会看到。</p>
+    <div class="rule"></div>
+  </div>
+
+  <section class="compose">
+    <div class="who">
+      <span class="who-txt" id="who">还没登录，只能看</span>
+      <button type="button" class="btn" id="loginBtn">用昵称登录 / 注册</button>
+      <button type="button" class="btn ghost" id="logoutBtn" hidden>退出</button>
+    </div>
+    <form class="write" id="postForm" hidden>
+      <textarea id="postBody" maxlength="600" rows="4" placeholder="比如：月考前一天晚上，我肚子疼到半夜睡不着……"></textarea>
+      <div class="row">
+        <span class="count"><b id="postCount">0</b> / 600</span>
+        <button type="submit" class="btn" id="postSubmit">提交，等审核</button>
+      </div>
+      <p class="msg" id="postMsg" role="status"></p>
+    </form>
+  </section>
+
+  <div class="sect"><span>已公开</span><b id="total">0</b><span>条</span></div>
+  <div class="list" id="list"></div>
+  <p class="empty" id="empty" hidden>还没有公开的留言。</p>
+  <button type="button" class="btn ghost more" id="more" hidden>再看几条</button>
+  <p class="offline" id="offline" hidden>留言墙暂时还没开通。</p>
+
+  <div class="foot">
+    <div>心身反应 · 高一16班研究性学习课题</div>
+    <div><a href="index.html">回到正文</a></div>
+  </div>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <h3>起个名字，设个密码</h3>
+    <p>不用邮箱。第一次用这个名字，会自动建一个号；以后写东西，用同一组名字和密码就行。</p>
+    <label>昵称<input id="nick" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>密码（至少 6 位）<input id="pass" type="password" autocomplete="current-password"></label>
+    <p class="msg" id="authMsg" role="status"></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="cancel">先不写了</button>
+      <button type="button" class="btn" id="enter">进去</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/pv-config.js"></script>
+<script src="assets/js/forum.js" defer></script>
+</body>
+</html>

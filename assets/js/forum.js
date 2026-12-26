@@ -1,7 +1,7 @@
-/* psychovibe 留言墙 · 前端
+/* psychovibe 留言墙（wall.html）· 前端
  * 依赖：window.PV_CONFIG（assets/js/pv-config.js）
- * 特性：免登录可看；发帖 / 评论需要「昵称 + 密码」（首次使用自动建号）；提交后进入人工审核队列。
- * 无第三方依赖，全部用 fetch 直连 Supabase 的 Auth 与 REST 接口。
+ * 免登录可看；发帖 / 评论需要「昵称 + 密码」（首次使用自动建号）；提交后进人工审核队列。
+ * 无第三方依赖，fetch 直连 Supabase 的 Auth 与 REST 接口。
  */
 (function () {
   'use strict';
@@ -15,14 +15,14 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var el = {
-    who: $('fw-who'), loginBtn: $('fw-login-btn'), logoutBtn: $('fw-logout-btn'),
-    form: $('fw-form'), body: $('fw-body'), count: $('fw-count'), submit: $('fw-submit'),
-    msg: $('fw-msg'), list: $('fw-list'), empty: $('fw-empty'), more: $('fw-more'),
-    offline: $('fw-offline'),
-    modal: $('fw-modal'), nick: $('fw-nick'), pass: $('fw-pass'),
-    authMsg: $('fw-auth-msg'), enter: $('fw-enter'), cancel: $('fw-cancel')
+    who: $('who'), loginBtn: $('loginBtn'), logoutBtn: $('logoutBtn'),
+    form: $('postForm'), body: $('postBody'), count: $('postCount'), submit: $('postSubmit'),
+    msg: $('postMsg'), list: $('list'), empty: $('empty'), more: $('more'),
+    offline: $('offline'), total: $('total'),
+    modal: $('modal'), nick: $('nick'), pass: $('pass'),
+    authMsg: $('authMsg'), enter: $('enter'), cancel: $('cancel')
   };
-  if (!el.list) return; // 页面上没有留言墙区块
+  if (!el.list) return;
 
   if (!READY) {
     if (el.offline) el.offline.hidden = false;
@@ -48,16 +48,30 @@
   function emailFor(nick) {
     return 'u' + cyrb53hex(String(nick).trim().toLowerCase()) + '@pv-user.com';
   }
-  function fmt(ts) {
+
+  /* 日期只到「天」：今天 / 昨天 / 12月26日 / 2025年12月26日 */
+  function dayStr(ts) {
     var d = new Date(ts);
     if (isNaN(d)) return '';
-    function p(n) { return n < 10 ? '0' + n : '' + n; }
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    var now = new Date();
+    var same = function (a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    };
+    if (same(d, now)) return '今天';
+    var y = new Date(now.getTime() - 86400000);
+    if (same(d, y)) return '昨天';
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  /* 头像小圆点的底色：按昵称散列取色 */
+  function faceColor(nick) {
+    var h = parseInt(cyrb53hex(String(nick || '匿')).slice(0, 4), 16) % 360;
+    return 'hsl(' + h + ',42%,46%)';
   }
   function say(node, text, cls) {
     if (!node) return;
     node.textContent = text || '';
-    node.className = 'fw-msg' + (cls ? ' ' + cls : '');
+    node.className = 'msg' + (cls ? ' ' + cls : '');
   }
 
   /* ---------- 会话 ---------- */
@@ -97,7 +111,7 @@
 
   async function ensureToken() {
     var s = loadSess();
-    if (!s || !s.refresh_token) { clearSess(); return null; }
+    if (!s || !s.access_token) { clearSess(); return null; }
     if (s.expires_at && s.expires_at * 1000 - 60000 > Date.now()) return s;
     try {
       var r = await api('/auth/v1/token?grant_type=refresh_token', {
@@ -189,28 +203,42 @@
 
   function card(post) {
     var box = document.createElement('article');
-    box.className = 'fw-card';
+    box.className = 'card';
 
-    var h = document.createElement('h4');
-    h.textContent = post.nickname || '匿名';
-    var t = document.createElement('span');
-    t.className = 'fw-time';
-    t.textContent = fmt(post.created_at);
-    h.appendChild(t);
-    box.appendChild(h);
+    var head = document.createElement('div');
+    head.className = 'card-head';
+
+    var face = document.createElement('span');
+    face.className = 'face';
+    face.style.background = faceColor(post.nickname);
+    face.textContent = String(post.nickname || '匿').trim().slice(0, 1);
+
+    var nick = document.createElement('span');
+    nick.className = 'nick';
+    nick.textContent = post.nickname || '匿名';
+
+    var date = document.createElement('time');
+    date.className = 'date';
+    date.textContent = dayStr(post.created_at);
+    if (post.created_at) date.setAttribute('datetime', post.created_at);
+
+    head.appendChild(face);
+    head.appendChild(nick);
+    head.appendChild(date);
+    box.appendChild(head);
 
     var p = document.createElement('p');
-    p.className = 'fw-text';
+    p.className = 'text';
     p.textContent = post.body;
     box.appendChild(p);
 
     var cm = document.createElement('div');
-    cm.className = 'fw-comments';
+    cm.className = 'clist';
     cm.dataset.post = post.id;
     box.appendChild(cm);
 
     var form = document.createElement('form');
-    form.className = 'fw-cform';
+    form.className = 'cform';
     form.dataset.post = post.id;
 
     var inp = document.createElement('input');
@@ -219,7 +247,7 @@
     inp.placeholder = '写一句……（评论也要过审核）';
     var btn = document.createElement('button');
     btn.type = 'submit';
-    btn.className = 'fw-btn ghost';
+    btn.className = 'btn ghost';
     btn.textContent = '评论';
     form.appendChild(inp);
     form.appendChild(btn);
@@ -242,6 +270,7 @@
         setTimeout(function () { btn.textContent = '评论'; btn.disabled = false; }, 2200);
       } catch (e) {
         btn.disabled = false;
+        btn.textContent = '评论';
         alert(e.message || '提交失败');
       }
     });
@@ -250,13 +279,13 @@
   }
 
   function paintComments(postId, list) {
-    var box = el.list.querySelector('.fw-comments[data-post="' + postId + '"]');
+    var box = el.list.querySelector('.clist[data-post="' + postId + '"]');
     if (!box) return;
     box.innerHTML = '';
     if (!list || !list.length) return;
     list.forEach(function (c) {
       var d = document.createElement('div');
-      d.className = 'fw-c';
+      d.className = 'c';
       var b = document.createElement('b');
       b.textContent = c.nickname || '匿名';
       d.appendChild(b);
@@ -277,6 +306,7 @@
       if (!rows || !rows.length) {
         el.empty.hidden = state.loaded > 0;
         el.more.hidden = true;
+        if (el.total) el.total.textContent = String(state.loaded);
         return;
       }
       rows.forEach(function (p) { el.list.appendChild(card(p)); });
@@ -284,6 +314,7 @@
       state.loaded += rows.length;
       el.empty.hidden = true;
       el.more.hidden = rows.length < PAGE;
+      if (el.total) el.total.textContent = String(state.loaded) + (rows.length < PAGE ? '' : '+');
 
       var ids = rows.map(function (r) { return r.id; }).join(',');
       var cms = await api('/rest/v1/comments?select=id,post_id,nickname,body,created_at&status=eq.approved&post_id=in.(' + ids + ')&order=created_at.asc');
@@ -312,7 +343,7 @@
 
   el.enter && el.enter.addEventListener('click', async function () {
     var nick = (el.nick.value || '').trim();
-    var pass = el.pass.value || '';
+    var pass = (el.pass.value || '');
     if (nick.length < 1 || nick.length > 20) { say(el.authMsg, '昵称 1–20 个字', 'err'); return; }
     if (pass.length < 6) { say(el.authMsg, '密码至少 6 位', 'err'); return; }
     el.enter.disabled = true;
@@ -352,7 +383,7 @@
       });
       el.body.value = '';
       el.count.textContent = '0';
-      say(el.msg, '已提交，等审核过了就出现在下面。', 'ok');
+      say(el.msg, '已提交，等审核过了就出现在上面。', 'ok');
     } catch (e) {
       say(el.msg, e.message || '提交失败，稍后再试', 'err');
     } finally {
