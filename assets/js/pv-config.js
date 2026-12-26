@@ -1,11 +1,9 @@
-/* 留言墙配置：填好下面两项，留言墙才会出现。
- * 1) 在 https://supabase.com 新建一个项目（免费）
- * 2) 把 supabase/schema.sql 全文粘到 SQL Editor 里 Run
- * 3) 到 Project Settings → API，复制 Project URL 和 anon public key 填到下面
- * 4) 到 Authentication → Providers → Email，把 "Confirm email" 关掉
- * 没填的情况：页面照常打开，留言墙位置只显示一行“暂时没开通”。
+/* 留言墙配置（Supabase）
+ * 项目：muuhsiqqnyfvyhjvvihb（eu-west-1 爱尔兰）
+ * 这里放的是 publishable key，本来就发给浏览器用，不是机密。
+ * 真正的门禁在数据库的行级权限（见 supabase/schema.sql）。
  */
 window.PV_CONFIG = {
-  supabaseUrl: '',      /* 形如 https://abcdefghijkl.supabase.co */
-  supabaseAnonKey: ''   /* 形如 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+  supabaseUrl: 'https://muuhsiqqnyfvyhjvvihb.supabase.co',
+  supabaseAnonKey: 'sb_publishable_bw5II8H3FZX2g-iHhUywIQ_mAiuLsMV'
 };
