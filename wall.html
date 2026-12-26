@@ -38,12 +38,11 @@ a{color:inherit}
 .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
 .brand b{color:var(--stamp);margin:0 4px}
 
-/* ---------- 头部（带淡插画） ---------- */
-.head{position:relative;padding:54px 0 8px}
-.head > *:not(.head-art){position:relative;z-index:1}
-.head-art{position:absolute;z-index:0;right:-96px;top:-34px;width:min(600px,60%);
-  height:auto;pointer-events:none;user-select:none;opacity:.96;
-  filter:drop-shadow(0 26px 36px rgba(18,16,13,.16))}
+/* ---------- 头部（插画正常排版：标题文字下方，居中） ---------- */
+.head{padding:44px 0 8px}
+.head-art{display:block;margin:22px 0 0}
+.head-art img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:16px;
+  box-shadow:0 10px 20px -18px rgba(18,16,13,.45)}
 .label{display:block;margin:0 0 12px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
   color:var(--muted);text-transform:uppercase}
 h1{margin:0 0 .22em;font-size:clamp(34px,6vw,54px);line-height:1.1;letter-spacing:-.035em;font-weight:800}
@@ -134,8 +133,6 @@ textarea:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
 
 @media (max-width:760px){
   .head{padding:26px 0 4px}
-  .head-art{position:relative;right:auto;top:auto;width:calc(100% + 40px);margin:-12px -20px 10px;
-    display:block;filter:drop-shadow(0 14px 22px rgba(18,16,13,.14))}
   .lede{max-width:none}
   h1{font-size:clamp(32px,9vw,44px)}
   .card{padding:16px 16px 14px 20px}
@@ -154,11 +151,11 @@ textarea:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
 
 <main class="wrap">
   <div class="head">
-    <img class="head-art" src="assets/img/wall-hero.webp" alt="" aria-hidden="true">
     <span class="label">Wall / 留言墙</span>
     <h1>留言墙</h1>
     <p class="lede">这里收集大家遇到过的时刻。任何人都可以浏览已经公开的留言，不需要登录。</p>
     <p class="lede">发帖或评论需要先注册：填一个昵称和一个不少于 6 位的密码即可，不用邮箱。提交的内容会先经过审核，通过后才会显示。留言最多 600 字，评论最多 200 字。</p>
+    <figure class="head-art"><img src="assets/img/wall-hero.webp" alt="" aria-hidden="true"></figure>
     <div class="rule"></div>
   </div>
 
