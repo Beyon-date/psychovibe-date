@@ -283,7 +283,8 @@
           body: { post_id: post.id, user_id: s.user_id, body: val }
         });
         inp.value = '';
-        btn.textContent = '已提交';
+        await loadCommentsFor(post.id);
+        btn.textContent = state.isAdmin ? '已发布' : '已提交';
         setTimeout(function () { btn.textContent = '评论'; btn.disabled = false; }, 2200);
       } catch (e) {
         btn.disabled = false;
@@ -342,6 +343,13 @@
       }
       box.appendChild(d);
     });
+  }
+
+  async function loadCommentsFor(postId) {
+    try {
+      var cms = await api('/rest/v1/comments?select=id,post_id,nickname,body,created_at&status=eq.approved&post_id=eq.' + postId + '&order=created_at.asc');
+      paintComments(postId, cms || []);
+    } catch (e) { /* 忽略 */ }
   }
 
   async function loadPosts(reset) {
