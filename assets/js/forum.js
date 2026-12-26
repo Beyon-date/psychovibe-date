@@ -304,7 +304,7 @@
         del.disabled = true;
         try {
           await api('/rest/v1/posts?id=eq.' + post.id, { method: 'DELETE', token: ss.access_token, minimal: true });
-          box.remove();
+          await loadPosts(true);
         } catch (e) { del.disabled = false; alert(e.message || '删除失败'); }
       };
       box.appendChild(del);
