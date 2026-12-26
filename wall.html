@@ -134,9 +134,9 @@ textarea:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
 <main class="wrap">
   <div class="head">
     <span class="label">Wall / 留言墙</span>
-    <h1>留下你遇到的那一刻</h1>
-    <p class="lede">不用注册邮箱。想看就看；想写的时候，起个名字、设个密码就行，以后用同一组名字和密码回来。</p>
-    <p class="lede">写下的东西不会马上出现在这里。我们会一条一条看，慢一点，但每条都会看到。</p>
+    <h1>留言墙</h1>
+    <p class="lede">这里收集大家遇到过的时刻。任何人都可以浏览已经公开的留言，不需要登录。</p>
+    <p class="lede">发帖或评论需要先注册：填一个昵称和一个不少于 6 位的密码即可，不用邮箱。提交的内容会先经过审核，通过后才会显示。留言最多 600 字，评论最多 200 字。</p>
     <div class="rule"></div>
   </div>
 
@@ -147,7 +147,7 @@ textarea:focus{outline:2px solid rgba(192,138,62,.55);outline-offset:1px}
       <button type="button" class="btn ghost" id="logoutBtn" hidden>退出</button>
     </div>
     <form class="write" id="postForm" hidden>
-      <textarea id="postBody" maxlength="600" rows="4" placeholder="比如：月考前一天晚上，我肚子疼到半夜睡不着……"></textarea>
+      <textarea id="postBody" maxlength="600" rows="4" placeholder="写在这里…"></textarea>
       <div class="row">
         <span class="count"><b id="postCount">0</b> / 600</span>
         <button type="submit" class="btn" id="postSubmit">提交，等审核</button>
