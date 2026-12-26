@@ -17,7 +17,7 @@
     nick: $('a-nick'), pass: $('a-pass'), enter: $('a-enter'), msg: $('a-msg'),
     who: $('a-who'), out: $('a-out'),
     pendingPosts: $('list-pending-posts'), pendingComments: $('list-pending-comments'),
-    live: $('list-live'), stats: $('a-stats'), refresh: $('a-refresh'),
+    live: $('list-live'), hidden: $('list-hidden'), stats: $('a-stats'), refresh: $('a-refresh'),
     tabs: document.querySelectorAll('[data-tab]'), panels: document.querySelectorAll('[data-panel]')
   };
 
@@ -109,11 +109,13 @@
       var pending = await api('/rest/v1/posts?select=id,nickname,body,created_at&status=eq.pending&order=created_at.asc', { token: TOKEN });
       var pc = await api('/rest/v1/comments?select=id,post_id,nickname,body,created_at&status=eq.pending&order=created_at.asc', { token: TOKEN });
       var live = await api('/rest/v1/posts?select=id,nickname,body,created_at&status=eq.approved&order=created_at.desc&limit=30', { token: TOKEN });
+      var hid = await api('/rest/v1/posts?select=id,nickname,body,created_at&status=eq.hidden&order=created_at.desc&limit=30', { token: TOKEN });
 
-      el.stats.textContent = '待审留言 ' + pending.length + ' 条 · 待审评论 ' + pc.length + ' 条 · 已公开 ' + live.length + ' 条（最多显示 30）';
+      el.stats.textContent = '待审留言 ' + pending.length + ' 条 · 待审评论 ' + pc.length + ' 条 · 已公开 ' + live.length + ' 条 · 不公开 ' + hid.length + ' 条（最多显示 30）';
       renderPendingPosts(pending);
       renderPendingComments(pc);
       renderLive(live);
+      renderHidden(hid);
     } catch (e) {
       el.stats.textContent = '读取出错：' + e.message;
     }
@@ -131,11 +133,17 @@
       c.appendChild(el_('p', 'ibody', p.body));
       var ops = el_('div', 'iops');
       var ok = el_('button', 'ok', '通过');
+      var pv = el_('button', 'no', '不公开');
       var no = el_('button', 'no', '退回');
       var rm = el_('button', 'rm', '删除');
       ok.onclick = async function () {
         ok.disabled = true;
         await patch('/rest/v1/posts?id=eq.' + p.id, { status: 'approved', reviewed_at: new Date().toISOString() });
+        loadAll();
+      };
+      pv.onclick = async function () {
+        pv.disabled = true;
+        await patch('/rest/v1/posts?id=eq.' + p.id, { status: 'hidden', reviewed_at: new Date().toISOString() });
         loadAll();
       };
       no.onclick = async function () {
@@ -150,7 +158,7 @@
         await del('/rest/v1/posts?id=eq.' + p.id);
         loadAll();
       };
-      ops.appendChild(ok); ops.appendChild(no); ops.appendChild(rm);
+      ops.appendChild(ok); ops.appendChild(pv); ops.appendChild(no); ops.appendChild(rm);
       c.appendChild(ops);
       el.pendingPosts.appendChild(c);
     });
@@ -196,13 +204,34 @@
       box.appendChild(head);
       box.appendChild(el_('p', 'ibody', p.body));
       var ops = el_('div', 'iops');
-      var hide = el_('button', 'no', '下架');
+      var hide = el_('button', 'no', '不公开');
       var rm = el_('button', 'rm', '删除');
       hide.onclick = async function () { await patch('/rest/v1/posts?id=eq.' + p.id, { status: 'hidden', reviewed_at: new Date().toISOString() }); loadAll(); };
       rm.onclick = async function () { if (confirm('删除后不可恢复，继续？')) { await del('/rest/v1/posts?id=eq.' + p.id); loadAll(); } };
       ops.appendChild(hide); ops.appendChild(rm);
       box.appendChild(ops);
       el.live.appendChild(box);
+    });
+  }
+
+  function renderHidden(rows) {
+    el.hidden.innerHTML = '';
+    if (!rows.length) { el.hidden.appendChild(el_('p', 'empty', '没有「不公开」的留言')); return; }
+    rows.forEach(function (p) {
+      var box = el_('article', 'item');
+      var head = el_('div', 'ihead');
+      head.appendChild(el_('b', '', p.nickname || '匿名'));
+      head.appendChild(el_('span', 'time', fmt(p.created_at)));
+      box.appendChild(head);
+      box.appendChild(el_('p', 'ibody', p.body));
+      var ops = el_('div', 'iops');
+      var pub = el_('button', 'ok', '改为公开');
+      var rm = el_('button', 'rm', '删除');
+      pub.onclick = async function () { await patch('/rest/v1/posts?id=eq.' + p.id, { status: 'approved', reviewed_at: new Date().toISOString() }); loadAll(); };
+      rm.onclick = async function () { if (confirm('删除后不可恢复，继续？')) { await del('/rest/v1/posts?id=eq.' + p.id); loadAll(); } };
+      ops.appendChild(pub); ops.appendChild(rm);
+      box.appendChild(ops);
+      el.hidden.appendChild(box);
     });
   }
 

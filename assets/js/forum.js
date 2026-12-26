@@ -176,6 +176,16 @@
     return s;
   }
 
+  async function loadRole() {
+    state.isAdmin = false;
+    var s = await ensureToken();
+    if (!s) return;
+    try {
+      var rows = await api('/rest/v1/profiles?select=is_admin&id=eq.' + s.user_id, { token: s.access_token });
+      state.isAdmin = !!(rows && rows[0] && rows[0].is_admin);
+    } catch (e) { state.isAdmin = false; }
+  }
+
   function renderWho() {
     var s = loadSess();
     if (s && s.nickname) {
@@ -199,7 +209,7 @@
   function closeModal() { el.modal.hidden = true; }
 
   /* ---------- 渲染 ---------- */
-  var state = { offset: 0, loaded: 0 };
+  var state = { offset: 0, loaded: 0, isAdmin: false };
 
   function card(post) {
     var box = document.createElement('article');
@@ -226,6 +236,12 @@
     head.appendChild(face);
     head.appendChild(nick);
     head.appendChild(date);
+    if (post.status === 'hidden') {
+      var priv = document.createElement('span');
+      priv.className = 'tag-private';
+      priv.textContent = '不公开 · 仅作者可见';
+      head.appendChild(priv);
+    }
     box.appendChild(head);
 
     var p = document.createElement('p');
@@ -245,7 +261,7 @@
     var inp = document.createElement('input');
     inp.type = 'text';
     inp.maxLength = 200;
-    inp.placeholder = '写一句……（评论也要过审核）';
+    inp.placeholder = state.isAdmin ? '写一句……（管理员免审）' : '写一句……（评论也要过审核）';
     var btn = document.createElement('button');
     btn.type = 'submit';
     btn.className = 'btn ghost';
@@ -276,6 +292,23 @@
       }
     });
 
+    if (state.isAdmin) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'card-del';
+      del.textContent = '删除这条留言';
+      del.onclick = async function () {
+        if (!confirm('删除这条留言？删了不能恢复。')) return;
+        var ss = await ensureToken(); if (!ss) return;
+        del.disabled = true;
+        try {
+          await api('/rest/v1/posts?id=eq.' + post.id, { method: 'DELETE', token: ss.access_token, minimal: true });
+          box.remove();
+        } catch (e) { del.disabled = false; alert(e.message || '删除失败'); }
+      };
+      box.appendChild(del);
+    }
+
     return box;
   }
 
@@ -291,6 +324,22 @@
       b.textContent = c.nickname || '匿名';
       d.appendChild(b);
       d.appendChild(document.createTextNode(c.body));
+      if (state.isAdmin) {
+        var cd = document.createElement('button');
+        cd.type = 'button';
+        cd.className = 'c-del';
+        cd.textContent = '删';
+        cd.onclick = async function () {
+          if (!confirm('删除这条评论？')) return;
+          var ss = await ensureToken(); if (!ss) return;
+          cd.disabled = true;
+          try {
+            await api('/rest/v1/comments?id=eq.' + c.id, { method: 'DELETE', token: ss.access_token, minimal: true });
+            d.remove();
+          } catch (e) { cd.disabled = false; alert(e.message || '删除失败'); }
+        };
+        d.appendChild(cd);
+      }
       box.appendChild(d);
     });
   }
@@ -303,7 +352,7 @@
     }
     el.more.disabled = true;
     try {
-      var rows = await api('/rest/v1/posts?select=id,nickname,body,created_at&status=eq.approved&order=created_at.desc&limit=' + PAGE + '&offset=' + state.offset);
+      var rows = await api('/rest/v1/posts?select=id,nickname,body,created_at,status&or=(status.eq.approved,status.eq.hidden)&order=created_at.desc&limit=' + PAGE + '&offset=' + state.offset);
       if (!rows || !rows.length) {
         el.empty.hidden = state.loaded > 0;
         el.more.hidden = true;
@@ -336,7 +385,9 @@
   el.loginBtn && el.loginBtn.addEventListener('click', openModal);
   el.logoutBtn && el.logoutBtn.addEventListener('click', function () {
     clearSess();
+    state.isAdmin = false;
     renderWho();
+    loadPosts(true);
     say(el.msg, '');
   });
   el.cancel && el.cancel.addEventListener('click', closeModal);
@@ -355,6 +406,7 @@
       closeModal();
       renderWho();
       say(el.msg, '');
+      loadRole().then(function () { loadPosts(true); });
       el.pass.value = '';
     } catch (e) {
       el.enter.disabled = false;
@@ -384,7 +436,12 @@
       });
       el.body.value = '';
       el.count.textContent = '0';
-      say(el.msg, '已提交，等审核过了就出现在上面。', 'ok');
+      if (state.isAdmin) {
+        say(el.msg, '已发布（管理员免审）。', 'ok');
+        loadPosts(true);
+      } else {
+        say(el.msg, '已提交，等审核过了就出现在上面。', 'ok');
+      }
     } catch (e) {
       say(el.msg, e.message || '提交失败，稍后再试', 'err');
     } finally {
@@ -396,5 +453,5 @@
 
   /* ---------- 启动 ---------- */
   renderWho();
-  loadPosts(true);
+  loadRole().then(function () { loadPosts(true); });
 })();
