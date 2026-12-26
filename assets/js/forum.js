@@ -204,6 +204,7 @@
   function card(post) {
     var box = document.createElement('article');
     box.className = 'card';
+    box.style.setProperty('--c', faceColor(post.nickname));
 
     var head = document.createElement('div');
     head.className = 'card-head';
