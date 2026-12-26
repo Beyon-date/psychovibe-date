@@ -1,0 +1,365 @@
+/* psychovibe 留言墙 · 前端
+ * 依赖：window.PV_CONFIG（assets/js/pv-config.js）
+ * 特性：免登录可看；发帖 / 评论需要「昵称 + 密码」（首次使用自动建号）；提交后进入人工审核队列。
+ * 无第三方依赖，全部用 fetch 直连 Supabase 的 Auth 与 REST 接口。
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.PV_CONFIG || {};
+  var BASE = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+  var KEY = String(CFG.supabaseAnonKey || '');
+  var READY = /^https?:\/\//.test(BASE) && KEY.length > 20;
+
+  var PAGE = 20;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    who: $('fw-who'), loginBtn: $('fw-login-btn'), logoutBtn: $('fw-logout-btn'),
+    form: $('fw-form'), body: $('fw-body'), count: $('fw-count'), submit: $('fw-submit'),
+    msg: $('fw-msg'), list: $('fw-list'), empty: $('fw-empty'), more: $('fw-more'),
+    offline: $('fw-offline'),
+    modal: $('fw-modal'), nick: $('fw-nick'), pass: $('fw-pass'),
+    authMsg: $('fw-auth-msg'), enter: $('fw-enter'), cancel: $('fw-cancel')
+  };
+  if (!el.list) return; // 页面上没有留言墙区块
+
+  if (!READY) {
+    if (el.offline) el.offline.hidden = false;
+    if (el.loginBtn) el.loginBtn.hidden = true;
+    if (el.who) el.who.textContent = '留言墙还没开通';
+    if (el.empty) el.empty.hidden = true;
+    return;
+  }
+
+  /* ---------- 工具 ---------- */
+  function cyrb53hex(str, seed) {
+    seed = seed || 0;
+    var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+  }
+  function emailFor(nick) {
+    return 'u' + cyrb53hex(String(nick).trim().toLowerCase()) + '@pv-user.com';
+  }
+  function fmt(ts) {
+    var d = new Date(ts);
+    if (isNaN(d)) return '';
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function say(node, text, cls) {
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = 'fw-msg' + (cls ? ' ' + cls : '');
+  }
+
+  /* ---------- 会话 ---------- */
+  var SKEY = 'pv:sess';
+  function loadSess() {
+    try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; }
+  }
+  function saveSess(s) {
+    try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
+  }
+  function clearSess() {
+    try { localStorage.removeItem(SKEY); } catch (e) {}
+  }
+
+  /* ---------- 网络 ---------- */
+  async function api(path, opts) {
+    opts = opts || {};
+    var headers = { apikey: KEY, 'Content-Type': 'application/json' };
+    headers.Authorization = 'Bearer ' + (opts.token || KEY);
+    if (opts.minimal) headers.Prefer = 'return=minimal';
+    var res = await fetch(BASE + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body)
+    });
+    var raw = await res.text();
+    var data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = raw; }
+    if (!res.ok) {
+      var m = (data && (data.msg || data.message || data.error_description || data.error)) || ('请求失败 ' + res.status);
+      var err = new Error(m);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function ensureToken() {
+    var s = loadSess();
+    if (!s || !s.refresh_token) { clearSess(); return null; }
+    if (s.expires_at && s.expires_at * 1000 - 60000 > Date.now()) return s;
+    try {
+      var r = await api('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', body: { refresh_token: s.refresh_token }
+      });
+      s.access_token = r.access_token;
+      s.refresh_token = r.refresh_token || s.refresh_token;
+      s.expires_at = r.expires_at || 0;
+      saveSess(s);
+      return s;
+    } catch (e) {
+      clearSess();
+      return null;
+    }
+  }
+
+  /* ---------- 登录 / 注册 ---------- */
+  async function enter(nick, pass) {
+    var email = emailFor(nick);
+    var sess = null, signedIn = false;
+    try {
+      sess = await api('/auth/v1/token?grant_type=password', {
+        method: 'POST', body: { email: email, password: pass }
+      });
+      signedIn = true;
+    } catch (e) {
+      if (e.status !== 400 && e.status !== 401 && e.status !== 422) throw e;
+    }
+    if (!signedIn) {
+      var up;
+      try {
+        up = await api('/auth/v1/signup', { method: 'POST', body: { email: email, password: pass } });
+      } catch (e2) {
+        throw new Error('这个名字已经被用过了。换个名字，或者再想想密码。');
+      }
+      if (!up || !up.access_token) {
+        throw new Error('这个名字已经有人用了，或者密码不对；换个名字，或者再想想密码。');
+      }
+      sess = up;
+    }
+
+    var uid = sess.user && sess.user.id;
+    if (!uid) throw new Error('登录返回异常，稍后再试');
+    var s = {
+      access_token: sess.access_token, refresh_token: sess.refresh_token,
+      expires_at: sess.expires_at || 0, user_id: uid, nickname: nick
+    };
+    saveSess(s);
+
+    var rows = await api('/rest/v1/profiles?select=nickname&id=eq.' + uid, { token: s.access_token });
+    if (!rows || !rows.length) {
+      try {
+        await api('/rest/v1/profiles', { method: 'POST', token: s.access_token, minimal: true, body: { id: uid, nickname: nick } });
+      } catch (err) {
+        clearSess();
+        throw new Error('这个昵称可能已经被人用了，换一个试试');
+      }
+    }
+    return s;
+  }
+
+  function renderWho() {
+    var s = loadSess();
+    if (s && s.nickname) {
+      el.who.textContent = '已登录：' + s.nickname;
+      el.loginBtn.hidden = true;
+      el.logoutBtn.hidden = false;
+      el.form.hidden = false;
+    } else {
+      el.who.textContent = '还没登录，只能看';
+      el.loginBtn.hidden = false;
+      el.logoutBtn.hidden = true;
+      el.form.hidden = true;
+    }
+  }
+
+  function openModal() {
+    el.modal.hidden = false;
+    say(el.authMsg, '');
+    setTimeout(function () { el.nick && el.nick.focus(); }, 30);
+  }
+  function closeModal() { el.modal.hidden = true; }
+
+  /* ---------- 渲染 ---------- */
+  var state = { offset: 0, loaded: 0 };
+
+  function card(post) {
+    var box = document.createElement('article');
+    box.className = 'fw-card';
+
+    var h = document.createElement('h4');
+    h.textContent = post.nickname || '匿名';
+    var t = document.createElement('span');
+    t.className = 'fw-time';
+    t.textContent = fmt(post.created_at);
+    h.appendChild(t);
+    box.appendChild(h);
+
+    var p = document.createElement('p');
+    p.className = 'fw-text';
+    p.textContent = post.body;
+    box.appendChild(p);
+
+    var cm = document.createElement('div');
+    cm.className = 'fw-comments';
+    cm.dataset.post = post.id;
+    box.appendChild(cm);
+
+    var form = document.createElement('form');
+    form.className = 'fw-cform';
+    form.dataset.post = post.id;
+
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.maxLength = 200;
+    inp.placeholder = '写一句……（评论也要过审核）';
+    var btn = document.createElement('button');
+    btn.type = 'submit';
+    btn.className = 'fw-btn ghost';
+    btn.textContent = '评论';
+    form.appendChild(inp);
+    form.appendChild(btn);
+    box.appendChild(form);
+
+    form.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var s = await ensureToken();
+      if (!s) { openModal(); return; }
+      var val = inp.value.trim();
+      if (!val) return;
+      btn.disabled = true;
+      try {
+        await api('/rest/v1/comments', {
+          method: 'POST', token: s.access_token, minimal: true,
+          body: { post_id: post.id, user_id: s.user_id, body: val }
+        });
+        inp.value = '';
+        btn.textContent = '已提交';
+        setTimeout(function () { btn.textContent = '评论'; btn.disabled = false; }, 2200);
+      } catch (e) {
+        btn.disabled = false;
+        alert(e.message || '提交失败');
+      }
+    });
+
+    return box;
+  }
+
+  function paintComments(postId, list) {
+    var box = el.list.querySelector('.fw-comments[data-post="' + postId + '"]');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!list || !list.length) return;
+    list.forEach(function (c) {
+      var d = document.createElement('div');
+      d.className = 'fw-c';
+      var b = document.createElement('b');
+      b.textContent = c.nickname || '匿名';
+      d.appendChild(b);
+      d.appendChild(document.createTextNode(c.body));
+      box.appendChild(d);
+    });
+  }
+
+  async function loadPosts(reset) {
+    if (reset) {
+      state.offset = 0;
+      state.loaded = 0;
+      el.list.innerHTML = '';
+    }
+    el.more.disabled = true;
+    try {
+      var rows = await api('/rest/v1/posts?select=id,nickname,body,created_at&status=eq.approved&order=created_at.desc&limit=' + PAGE + '&offset=' + state.offset);
+      if (!rows || !rows.length) {
+        el.empty.hidden = state.loaded > 0;
+        el.more.hidden = true;
+        return;
+      }
+      rows.forEach(function (p) { el.list.appendChild(card(p)); });
+      state.offset += rows.length;
+      state.loaded += rows.length;
+      el.empty.hidden = true;
+      el.more.hidden = rows.length < PAGE;
+
+      var ids = rows.map(function (r) { return r.id; }).join(',');
+      var cms = await api('/rest/v1/comments?select=id,post_id,nickname,body,created_at&status=eq.approved&post_id=in.(' + ids + ')&order=created_at.asc');
+      var byPost = {};
+      (cms || []).forEach(function (c) {
+        (byPost[c.post_id] = byPost[c.post_id] || []).push(c);
+      });
+      Object.keys(byPost).forEach(function (k) { paintComments(k, byPost[k]); });
+    } catch (e) {
+      el.empty.hidden = false;
+      el.empty.textContent = '留言加载失败，稍后再试';
+    } finally {
+      el.more.disabled = false;
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  el.loginBtn && el.loginBtn.addEventListener('click', openModal);
+  el.logoutBtn && el.logoutBtn.addEventListener('click', function () {
+    clearSess();
+    renderWho();
+    say(el.msg, '');
+  });
+  el.cancel && el.cancel.addEventListener('click', closeModal);
+  el.modal && el.modal.addEventListener('click', function (e) { if (e.target === el.modal) closeModal(); });
+
+  el.enter && el.enter.addEventListener('click', async function () {
+    var nick = (el.nick.value || '').trim();
+    var pass = el.pass.value || '';
+    if (nick.length < 1 || nick.length > 20) { say(el.authMsg, '昵称 1–20 个字', 'err'); return; }
+    if (pass.length < 6) { say(el.authMsg, '密码至少 6 位', 'err'); return; }
+    el.enter.disabled = true;
+    say(el.authMsg, '稍等…');
+    try {
+      await enter(nick, pass);
+      el.enter.disabled = false;
+      closeModal();
+      renderWho();
+      say(el.msg, '');
+      el.pass.value = '';
+    } catch (e) {
+      el.enter.disabled = false;
+      say(el.authMsg, e.message || '进不去，换个名字再试', 'err');
+    }
+  });
+  el.pass && el.pass.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); el.enter.click(); }
+  });
+
+  el.body && el.body.addEventListener('input', function () {
+    el.count.textContent = String(el.body.value.length);
+  });
+
+  el.form && el.form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var s = await ensureToken();
+    if (!s) { openModal(); return; }
+    var text = el.body.value.trim();
+    if (!text) { say(el.msg, '写点什么再提交', 'err'); return; }
+    el.submit.disabled = true;
+    say(el.msg, '提交中…');
+    try {
+      await api('/rest/v1/posts', {
+        method: 'POST', token: s.access_token, minimal: true,
+        body: { user_id: s.user_id, body: text }
+      });
+      el.body.value = '';
+      el.count.textContent = '0';
+      say(el.msg, '已提交，等审核过了就出现在下面。', 'ok');
+    } catch (e) {
+      say(el.msg, e.message || '提交失败，稍后再试', 'err');
+    } finally {
+      el.submit.disabled = false;
+    }
+  });
+
+  el.more && el.more.addEventListener('click', function () { loadPosts(false); });
+
+  /* ---------- 启动 ---------- */
+  renderWho();
+  loadPosts(true);
+})();

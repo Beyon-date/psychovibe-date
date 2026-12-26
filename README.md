@@ -78,3 +78,48 @@ git add -A && git commit -m "你的改动" && git push origin main
 - 页面插画来自网络公开图源，版权归原作者及权利方所有
 - 本站为非商业的校园课题展示，如权利人认为使用不妥，请联系删除
 - 本站内容不能替代专业心理评估、诊断或治疗
+
+---
+
+## 留言墙与审核台
+
+站内有一面留言墙：**不用登录就能看**；想发帖或评论，需要「昵称 + 密码」（第一次用某个昵称会自动建号）。
+
+- 留言墙地址：站点首页 → 导航「留言墙」→ `#forum`
+- 审核台：`/admin.html`（同站，手机浏览器也能开；只有被设为审核员的号才进得去）
+- 所有留言和评论提交后都是 `pending` 状态，必须审核员点「通过」才会出现在页面上
+
+### 开通步骤（只需做一次）
+
+1. 打开 https://supabase.com 注册并新建一个项目（免费层够用）。
+2. 项目里进入 **SQL Editor → New query**，把 `supabase/schema.sql` **整段**粘进去点 Run。
+3. 进入 **Project Settings → API**，复制两个值：
+   - `Project URL` → 填到 `assets/js/pv-config.js` 的 `supabaseUrl`
+   - `anon public` key → 填到同一文件的 `supabaseAnonKey`
+4. 进入 **Authentication → Providers → Email**，把关掉 **Confirm email**（否则注册不会直接给登录态）。
+5. 用你自己的昵称在留言墙上注册一次；回到 SQL Editor 执行：
+   ```sql
+   update public.profiles set is_admin = true where nickname = '你的昵称';
+   ```
+6. 打开 `/admin.html` 用同一个昵称密码登录，就能看到待审队列。
+
+没填 `pv-config.js` 时，页面照常打开，留言墙位置只显示一行「留言墙暂时还没开通」。
+
+### 数据与权限要点
+
+| 项目 | 规则 |
+|---|---|
+| 读 | 任何人只能读 `status = approved` 的留言与评论 |
+| 写 | 必须登录；触发器强制把 `status` 写成 `pending`，不能自己给自己过审 |
+| 昵称 | 由触发器从 `profiles` 取，不能伪造 |
+| 频率 | 同一账号每小时最多 5 条留言、20 条评论（触发器里改 `interval` 就能调） |
+| 管理员 | `profiles.is_admin = true`，只有他能改状态/删除 |
+
+### 文件
+
+| 文件 | 作用 |
+|---|---|
+| `supabase/schema.sql` | 建表、触发器、RLS 权限、管理员设置说明 |
+| `assets/js/pv-config.js` | 填 Supabase URL 和 anon key |
+| `assets/js/forum.js` | 留言墙前端（浏览、登录、发帖、评论） |
+| `admin.html` + `assets/js/admin.js` | 审核台 |

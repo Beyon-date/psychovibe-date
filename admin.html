@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>审核台 · 心身反应</title>
+<meta name="theme-color" content="#12100E">
+<style>
+:root{--bg:#12100E;--fg:#F2ECE2;--dim:rgba(242,236,226,.6);--line:rgba(242,236,226,.16);
+  --gold:#E8C060;--ok:#5FD3A0;--bad:#F0725F;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:400 15px/1.7 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--gold)}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#12100E;z-index:5}
+.top .who{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.wrap{max-width:760px;margin:0 auto;padding:24px 18px 80px}
+h1{font-size:22px;margin:0 0 12px}
+p{margin:0 0 10px}
+.hint{color:var(--dim);font-size:13px}
+label{display:block;margin:16px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim)}
+input{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:2px;
+  border:1px solid var(--line);background:#0C0C0B;color:var(--fg);font:inherit;font-size:16px}
+input:focus{outline:2px solid rgba(232,192,96,.55);outline-offset:1px}
+button{cursor:pointer;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:2px;
+  padding:10px 18px;background:var(--gold);color:#12100E;margin-top:14px}
+button.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:12px;font-size:13px;color:var(--bad);min-height:1.2em}
+.stats{font-family:var(--mono);font-size:12px;color:var(--dim);margin:0 0 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.tabs button{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--line);margin:0}
+.tabs button.on{background:var(--gold);color:#12100E;box-shadow:none}
+.item{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:3px;
+  padding:14px 16px;margin:14px 0;background:rgba(255,255,255,.03)}
+.item.live{border-left-color:var(--ok)}
+.ihead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.ihead b{color:var(--gold);font-size:14px}
+.item.live .ihead b{color:var(--ok)}
+.time{font-family:var(--mono);font-size:11px;color:rgba(242,236,226,.45)}
+.ibody{margin:0 0 10px;white-space:pre-wrap;word-break:break-word}
+.ctx{margin:0 0 10px;font-size:12.5px;color:var(--dim);border-left:2px solid var(--line);padding-left:8px}
+.iops{display:flex;gap:8px;flex-wrap:wrap}
+.iops button{margin:0}
+.iops .ok{background:var(--ok);color:#08211A}
+.iops .no{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.iops .rm{background:var(--bad);color:#2A0C08}
+.empty{color:var(--dim);font-size:13px;margin:18px 0}
+code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.08);padding:2px 5px;border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a href="index.html#forum">← 回留言墙</a>
+  <span class="who" id="a-who"></span>
+  <button class="ghost" id="a-out" hidden>退出</button>
+</div>
+
+<div class="wrap">
+
+  <section id="a-setup" hidden>
+    <h1>审核台还没接上数据库</h1>
+    <p class="hint">打开 <code>assets/js/pv-config.js</code>，把 Supabase 项目的 Project URL 和 anon public key 填进去，保存后再刷新这个页面。</p>
+    <p class="hint">建库脚本在 <code>supabase/schema.sql</code>，整段粘到 Supabase 的 SQL Editor 里执行一次即可。</p>
+  </section>
+
+  <section id="a-login" hidden>
+    <h1>审核台</h1>
+    <p class="hint">用你在留言墙注册过的昵称和密码登录。只有被设成审核员的号才进得来（设置方法见 schema.sql 末尾）。</p>
+    <label>昵称<input id="a-nick" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>密码<input id="a-pass" type="password" autocomplete="current-password"></label>
+    <button id="a-enter">登录</button>
+    <p class="msg" id="a-msg"></p>
+  </section>
+
+  <section id="a-main" hidden>
+    <p class="stats" id="a-stats">读取中…</p>
+    <div class="tabs">
+      <button data-tab="pp" class="on">待审留言</button>
+      <button data-tab="pc">待审评论</button>
+      <button data-tab="live">已公开</button>
+    </div>
+    <button id="a-refresh" class="ghost">刷新</button>
+    <div data-panel="pp" id="list-pending-posts"></div>
+    <div data-panel="pc" id="list-pending-comments" hidden></div>
+    <div data-panel="live" id="list-live" hidden></div>
+  </section>
+
+</div>
+
+<script src="assets/js/pv-config.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>
