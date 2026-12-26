@@ -134,6 +134,9 @@
         throw new Error('这个名字已经被用过了。换个名字，或者再想想密码。');
       }
       if (!up || !up.access_token) {
+        if (up && up.user) {
+          throw new Error('账号建好了，但 Supabase 还开着「邮箱确认」。请去 Authentication → Providers → Email 把 Confirm email 关掉，然后再登录一次。');
+        }
         throw new Error('这个名字已经有人用了，或者密码不对；换个名字，或者再想想密码。');
       }
       sess = up;
