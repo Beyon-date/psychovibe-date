@@ -182,19 +182,8 @@ blockquote{margin:1.6em 0;padding:.1em 0 .1em 18px;border-left:4px solid var(--a
 .night .label{color:#E0563F}
 
 /* ---------- 问卷 ---------- */
-.survey{background:#0F2755;color:#fff;padding:clamp(58px,8vw,112px) 0;position:relative;overflow:visible}
-.survey::before{display:none}
-.survey .inner{max-width:740px;position:relative;z-index:1}
-.survey .label{color:#8FB6F0}
-.survey h2{font-size:clamp(26px,3.8vw,44px);line-height:1.26;letter-spacing:-.025em;margin:0 0 .5em}
-.survey p{color:rgba(255,255,255,.78);margin:0 0 .8em;font-size:16px}
-.survey .cta{display:inline-flex;align-items:center;gap:10px;margin-top:20px;padding:15px 28px;border-radius:2px;
-  background:#fff;color:#0F2755;font-weight:900;text-decoration:none;font-size:15px;
-  transition:transform .18s ease,box-shadow .18s ease}
-.survey .cta:hover{transform:translateY(-3px);box-shadow:0 18px 34px -16px rgba(0,0,0,.65)}
-.survey .cta span{transition:transform .18s ease}
-.survey .cta:hover span{transform:translateX(4px)}
-.survey .fine{margin-top:16px;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.06em}
+/* 留言墙 + 问卷：同一模块，只用间距分开 */
+.wall-cta .feature + .feature{margin-top:clamp(46px,6.5vw,84px)}
 
 /* ---------- 页脚 ---------- */
 footer{padding:clamp(42px,6vw,70px) 0 50px;font-size:13px;color:var(--muted)}
@@ -592,7 +581,7 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
 .intro.textonly .intro-inner{grid-template-columns:1fr;max-width:42em}
 
 /* ---------- 留言墙入口 ---------- */
-.wall-cta{background:#111110;color:#F2ECE2;padding:clamp(58px,8vw,112px) 0;position:relative}
+.wall-cta{background:#000000;color:#F2ECE2;padding:clamp(58px,8vw,112px) 0;position:relative}
 .wall-cta .inner{max-width:740px;position:relative;z-index:1}
 .wall-cta .label{color:#E8C060}
 .wall-cta h2{font-size:clamp(26px,3.8vw,44px);line-height:1.26;letter-spacing:-.025em;margin:0 0 .5em}
@@ -638,7 +627,7 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
         <p class="kicker">研究性学习 · 心理学方向</p>
         <h1><em>心率</em>同频</h1>
         <div class="hero-actions">
-          <a class="btn" href="#survey">直接填问卷</a>
+          <a class="btn" href="#survey">问卷</a>
           <a class="btn ghost" href="wall.html">留言墙</a>
         </div>
       </div>
@@ -796,24 +785,23 @@ footer{background:linear-gradient(180deg,#000000 0,#0C0A0E clamp(130px,16vw,200p
   <section class="wall-cta" id="wall" style="--sep:#E8C060">
     <div class="sep" aria-hidden="true"></div>
     <div class="wrap inner">
-      <span class="label">Wall / 留言墙</span>
-      <h2>留言墙</h2>
-      <p>留言墙是一个公开的留言区。任何人都可以浏览已经公开的留言，不需要注册，也不需要登录。</p>
-      <p>想发帖或评论，需要先注册一个账号：填一个昵称和一个不少于 6 位的密码就行，不用邮箱。以后用同一组昵称和密码登录。</p>
-      <p>留言和评论提交后都会先经过审核，通过后才会公开显示。留言正文最多 600 字，每条留言的评论最多 200 字。</p>
-      <a class="cta" href="wall.html">进入留言墙 <span>→</span></a>
-    </div>
-  </section>
+      <div class="feature">
+        <span class="label">Wall / 留言墙</span>
+        <h2>留言墙</h2>
+        <p>留言墙是一个公开的留言区。任何人都可以浏览已经公开的留言，不需要注册，也不需要登录。</p>
+        <p>想发帖或评论，需要先注册一个账号：填一个昵称和一个不少于 6 位的密码就行，不用邮箱。以后用同一组昵称和密码登录。</p>
+        <p>留言和评论提交后都会先经过审核，通过后才会公开显示。留言正文最多 600 字，每条留言的评论最多 200 字。</p>
+        <a class="cta" href="wall.html">进入留言墙 <span>→</span></a>
+      </div>
 
-<section class="survey" id="survey" style="--sep:rgba(255,255,255,.42)">
-    <div class="sep" aria-hidden="true"></div>
-    <div class="wrap inner">
-      <span class="label">Form 07 / 匿名问卷</span>
-      <h2>匿名问卷</h2>
-      <p>一份关于高中生日常状态的匿名问卷，共 16 题：14 道单选、1 道可多选（第 13 题）、1 道选填问答（第 16 题），大概 3 分钟能填完。</p>
-      <p>问卷在腾讯问卷上进行，不记名、不追踪，不收集姓名、手机号等可以识别个人身份的信息。</p>
-      <a class="cta" href="https://wj.qq.com/s2/28468477/t9i6/" target="_blank" rel="noopener">填写匿名问卷 <span>→</span></a>
-      <p class="fine">问卷结果仅用于本课题研究，不会公开任何可识别个人的信息。</p>
+      <div class="feature" id="survey">
+        <span class="label">Form 07 / 匿名问卷</span>
+        <h2>匿名问卷</h2>
+        <p>一份关于高中生日常状态的匿名问卷，共 16 题：14 道单选、1 道可多选（第 13 题）、1 道选填问答（第 16 题），大概 3 分钟能填完。</p>
+        <p>问卷在腾讯问卷上进行，不记名、不追踪，不收集姓名、手机号等可以识别个人身份的信息。</p>
+        <a class="cta" href="https://wj.qq.com/s2/28468477/t9i6/" target="_blank" rel="noopener">填写问卷 <span>→</span></a>
+        <p class="fine">问卷结果仅用于本课题研究，不会公开任何可识别个人的信息。</p>
+      </div>
     </div>
   </section>
 
