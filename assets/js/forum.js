@@ -14,13 +14,38 @@
   var PAGE = 20;
   var $ = function (id) { return document.getElementById(id); };
 
+  /* 内置表情清单见 assets/stickers/stickers.js（Fluent Emoji, MIT）*/
+  var STICKERS = window.PV_STICKERS || [];
+  var STICKER_MAP = {};
+  STICKERS.forEach(function (st) { STICKER_MAP[st.id] = st; });
+
+  /* 把文字里的 [[stickerId]] 渲染成图片，其余按纯文本走（不过 innerHTML） */
+  function renderRich(node, text) {
+    text = String(text || '');
+    var re = /\[\[([a-z0-9_]+)\]\]/g, last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var st = STICKER_MAP[m[1]];
+      if (st) {
+        var img = document.createElement('img');
+        img.className = 'sticker'; img.src = st.src; img.alt = st.alt; img.title = st.alt;
+        node.appendChild(img);
+      } else {
+        node.appendChild(document.createTextNode(m[0]));
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
   var el = {
     who: $('who'), loginBtn: $('loginBtn'), logoutBtn: $('logoutBtn'),
     form: $('postForm'), body: $('postBody'), count: $('postCount'), submit: $('postSubmit'),
     msg: $('postMsg'), list: $('list'), empty: $('empty'), more: $('more'),
     offline: $('offline'), total: $('total'),
     modal: $('modal'), nick: $('nick'), pass: $('pass'),
-    authMsg: $('authMsg'), enter: $('enter'), cancel: $('cancel')
+    authMsg: $('authMsg'), enter: $('enter'), cancel: $('cancel'),
+    sheet: $('stickerSheet'), grid: $('stickerGrid'), sheetClose: $('stickerClose'), stickerBtn: $('stickerBtn')
   };
   if (!el.list) return;
 
@@ -246,7 +271,7 @@
 
     var p = document.createElement('p');
     p.className = 'text';
-    p.textContent = post.body;
+    renderRich(p, post.body);
     box.appendChild(p);
 
     var cm = document.createElement('div');
@@ -262,10 +287,16 @@
     inp.type = 'text';
     inp.maxLength = 200;
     inp.placeholder = state.isAdmin ? '写一句……（管理员免审）' : '写一句……（评论也要过审核）';
+    var sbtn = document.createElement('button');
+    sbtn.type = 'button';
+    sbtn.className = 'sticker-btn';
+    sbtn.textContent = '表情';
+    sbtn.addEventListener('click', function () { openSheet(inp); });
     var btn = document.createElement('button');
     btn.type = 'submit';
     btn.className = 'btn ghost';
     btn.textContent = '评论';
+    form.appendChild(sbtn);
     form.appendChild(inp);
     form.appendChild(btn);
     box.appendChild(form);
@@ -324,7 +355,7 @@
       var b = document.createElement('b');
       b.textContent = c.nickname || '匿名';
       d.appendChild(b);
-      d.appendChild(document.createTextNode(c.body));
+      renderRich(d, c.body);
       if (state.isAdmin) {
         var cd = document.createElement('button');
         cd.type = 'button';
@@ -388,6 +419,41 @@
       el.more.disabled = false;
     }
   }
+
+  /* ---------- 表情面板 ---------- */
+  var sheetTarget = null;
+  function openSheet(input) {
+    sheetTarget = input;
+    if (el.sheet) el.sheet.hidden = false;
+  }
+  function closeSheet() { if (el.sheet) el.sheet.hidden = true; sheetTarget = null; }
+  function insertSticker(id) {
+    var inp = sheetTarget; if (!inp) return;
+    var tok = '[[' + id + ']]';
+    var v = inp.value || '';
+    var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : v.length;
+    var b = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : v.length;
+    inp.value = v.slice(0, a) + tok + v.slice(b);
+    var pos = a + tok.length;
+    inp.focus();
+    try { inp.setSelectionRange(pos, pos); } catch (err) {}
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    closeSheet();
+  }
+  if (el.grid) {
+    STICKERS.forEach(function (st) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var im = document.createElement('img');
+      im.src = st.src; im.alt = st.alt; im.title = st.alt;
+      b.appendChild(im);
+      b.addEventListener('click', function () { insertSticker(st.id); });
+      el.grid.appendChild(b);
+    });
+  }
+  el.sheetClose && el.sheetClose.addEventListener('click', closeSheet);
+  el.sheet && el.sheet.addEventListener('click', function (e) { if (e.target === el.sheet) closeSheet(); });
+  el.stickerBtn && el.stickerBtn.addEventListener('click', function () { openSheet(el.body); });
 
   /* ---------- 事件 ---------- */
   el.loginBtn && el.loginBtn.addEventListener('click', openModal);
