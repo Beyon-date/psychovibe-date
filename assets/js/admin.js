@@ -93,27 +93,6 @@
     return n;
   }
 
-  /* 留言里的 [[sticker]] 标记 → 图片（和留言墙同一套，清单在 assets/stickers/stickers.js） */
-  var STICKER_MAP = {};
-  (window.PV_STICKERS || []).forEach(function (s) { STICKER_MAP[s.id] = [s.src, s.alt]; });
-  function richText(text) {
-    var frag = document.createDocumentFragment();
-    text = String(text || '');
-    var re = /\[\[([a-z0-9_]+)\]\]/g, last = 0, m;
-    while ((m = re.exec(text))) {
-      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
-      var st = STICKER_MAP[m[1]];
-      if (st) { var im = document.createElement('img'); im.className = 'sticker'; im.src = st[0]; im.alt = st[1]; frag.appendChild(im); }
-      else frag.appendChild(document.createTextNode(m[0]));
-      last = re.lastIndex;
-    }
-    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
-    return frag;
-  }
-  function richP(text) {
-    var n = document.createElement('p'); n.className = 'ibody'; n.appendChild(richText(text)); return n;
-  }
-
   /* ---------- 数据 ---------- */
   var TOKEN = null;
 
@@ -151,7 +130,7 @@
       head.appendChild(el_('b', '', p.nickname || '匿名'));
       head.appendChild(el_('span', 'time', fmt(p.created_at) + ' · ' + p.body.length + ' 字'));
       c.appendChild(head);
-      c.appendChild(richP(p.body));
+      c.appendChild(el_('p', 'ibody', p.body));
       var ops = el_('div', 'iops');
       var ok = el_('button', 'ok', '通过');
       var pv = el_('button', 'no', '不公开');
@@ -200,7 +179,7 @@
       head.appendChild(el_('b', '', c.nickname || '匿名'));
       head.appendChild(el_('span', 'time', fmt(c.created_at)));
       box.appendChild(head);
-      box.appendChild(richP(c.body));
+      box.appendChild(el_('p', 'ibody', c.body));
       var ctx = map[c.post_id] || '（原留言已删除）';
       box.appendChild(el_('p', 'ctx', '↳ 原留言：' + String(ctx).slice(0, 60)));
       var ops = el_('div', 'iops');
@@ -223,7 +202,7 @@
       head.appendChild(el_('b', '', p.nickname || '匿名'));
       head.appendChild(el_('span', 'time', fmt(p.created_at)));
       box.appendChild(head);
-      box.appendChild(richP(p.body));
+      box.appendChild(el_('p', 'ibody', p.body));
       var ops = el_('div', 'iops');
       var hide = el_('button', 'no', '不公开');
       var rm = el_('button', 'rm', '删除');
@@ -244,7 +223,7 @@
       head.appendChild(el_('b', '', p.nickname || '匿名'));
       head.appendChild(el_('span', 'time', fmt(p.created_at)));
       box.appendChild(head);
-      box.appendChild(richP(p.body));
+      box.appendChild(el_('p', 'ibody', p.body));
       var ops = el_('div', 'iops');
       var pub = el_('button', 'ok', '改为公开');
       var rm = el_('button', 'rm', '删除');

@@ -125,7 +125,3 @@ git add -A && git commit -m "你的改动" && git push origin main
 | `assets/js/pv-config.js` | 填 Supabase URL 和 anon key |
 | `assets/js/forum.js` | 留言墙前端（浏览、登录、发帖、评论） |
 | `admin.html` + `assets/js/admin.js` | 审核台 |
-
-## 内置表情
-
-留言墙的表情面板用 31 个表情图，来自 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)（MIT 协议），已压成 128×128 WebP 放在 `assets/stickers/`，清单见 `assets/stickers/stickers.js`。留言/评论里存的是 `[[e01]]` 这样的标记，显示时换成图片。
